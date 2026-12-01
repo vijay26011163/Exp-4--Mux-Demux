@@ -16,64 +16,71 @@ Boolean Functions
 
 ## Design / RTL Program
 ```
-// gedit half_add_sub.v
-module half_adder (
-    input  wire A,
-    input  wire B,
-    output wire Sum,
-    output wire Carry
+// gedit mux_demux.v
+module mux2to1 (
+    input  wire A,      // input line 0
+    input  wire B,      // input line 1
+    input  wire S,      // select line
+    output wire Y       // output
 );
-    assign Sum   = A ^ B;   // XOR
-    assign Carry = A & B;   // AND
+    assign Y = (~S & A) | (S & B);
 endmodule
  
-module half_subtractor (
-    input  wire A,
-    input  wire B,
-    output wire Diff,
-    output wire Borrow
+module demux1to2 (
+    input  wire D,      // data input
+    input  wire S,      // select line
+    output wire Y0,     // output line 0
+    output wire Y1      // output line 1
 );
-    assign Diff   = A ^ B;      // XOR
-    assign Borrow = (~A) & B;  // A' . B
+    assign Y0 = (~S) & D;
+    assign Y1 = S & D;
 endmodule
 ```
 
 ## **Testbench Program
 ```
-// gedit tb3.v
-module tb3;
-    reg A, B;
-    wire Sum, Carry;
-    wire Diff, Borrow;
+// gedit tb4.v
+module tb4;
+    reg  A, B, S, D;
+    wire Y;
+    wire Y0, Y1;
  
-    // Instantiate the Half Adder
-    half_adder ha_uut (
+    // Instantiate the 2:1 Multiplexer
+    mux2to1 mux_uut (
         .A(A),
         .B(B),
-        .Sum(Sum),
-        .Carry(Carry)
+        .S(S),
+        .Y(Y)
     );
  
-    // Instantiate the Half Subtractor
-    half_subtractor hs_uut (
-        .A(A),
-        .B(B),
-        .Diff(Diff),
-        .Borrow(Borrow)
+    // Instantiate the 1:2 Demultiplexer
+    demux1to2 demux_uut (
+        .D(D),
+        .S(S),
+        .Y0(Y0),
+        .Y1(Y1)
     );
  
     initial begin
         // ---- VCD dump setup ----
-        $dumpfile("half_add_sub.vcd");   // name of the VCD file to be generated
-        $dumpvars(0, tb3);                // dump all signals in this testbench hierarchy
+        $dumpfile("mux_demux.vcd");   // name of the VCD file to be generated
+        $dumpvars(0, tb4);             // dump all signals in this testbench hierarchy
  
-        // ---- Apply all 4 input combinations ----
-        $monitor("Time=%0t A=%b B=%b | Sum=%b Carry=%b | Diff=%b Borrow=%b",
-                   $time, A, B, Sum, Carry, Diff, Borrow);
-        A = 0; B = 0; #10;
-        A = 0; B = 1; #10;
-        A = 1; B = 0; #10;
-        A = 1; B = 1; #10;
+        // ---- Apply all input combinations ----
+        $monitor("Time=%0t S=%b A=%b B=%b Y=%b | D=%b Y0=%b Y1=%b",
+                  $time, S, A, B, Y, D, Y0, Y1);
+ 
+        // MUX select = 0 -> Y should follow A
+        S = 0; A = 0; B = 0; D = 0; #10;
+        S = 0; A = 0; B = 1; D = 1; #10;
+        S = 0; A = 1; B = 0; D = 1; #10;
+        S = 0; A = 1; B = 1; D = 0; #10;
+ 
+        // MUX select = 1 -> Y should follow B
+        S = 1; A = 0; B = 0; D = 0; #10;
+        S = 1; A = 0; B = 1; D = 1; #10;
+        S = 1; A = 1; B = 0; D = 1; #10;
+        S = 1; A = 1; B = 1; D = 0; #10;
  
         #10 $finish;
     end
@@ -144,7 +151,8 @@ The 2:1 Multiplexer and 1:2 Demultiplexer were realized using Verilog HDL:
 The design was compiled and simulated using Synopsys VCS, and the functionality was verified using DVE waveform analysis, matching the expected truth table.
 
 ## Output
-<img width="1600" height="900" alt="WhatsApp Image 2026-12-01 at 4 06 42 PM" src="https://github.com/user-attachments/assets/7dddae98-28ac-4f41-ab08-c942c71e3685" />
+<img width="1600" height="900" alt="WhatsApp Image 2026-12-01 at 4 06 41 PM" src="https://github.com/user-attachments/assets/9bb93300-572e-45b6-8859-d8f4e17c5c85" />
+
 
 
 ## Viva-Voce Questions
